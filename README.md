@@ -1,0 +1,7 @@
+# Tamagotchi Retro
+Recreación no oficial para uso lúdico y preservación. No afiliada a Bandai. El simulador es una implementación independiente aproximada; las carcasas son reconstrucciones. 
+## Jugar
+Abre la página de GitHub Pages; se puede añadir a pantalla de inicio en Safari o instalar en Chrome/Edge. Incluye simulación P1 sin ROM. Desde ajustes puedes cargar localmente una copia autorizada del P1 internacional o P2 japonés. Los datos se guardan en el navegador; nunca se envían a un servidor. El P2 está habilitado por compatibilidad de hardware y huella SHA-1, aún pendiente de validación con ROM real. 
+No se distribuyen ROMs ni grabaciones del dispositivo. No subir imágenes de firmware al repositorio.
+## Código fuente
+TamaLIB (GPL-2.0 o posterior) y la aplicación se incluyen en codigo-fuente.zip. Ver LICENSE y avisos en el archivo. 
