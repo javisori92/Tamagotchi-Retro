@@ -11,3 +11,6 @@ Emulador original EM73000 (455 kHz), portado de BrickEmuPy de azya52 (CC0). Cons
 
 ### Copias de progreso
 En Carcasa y ajustes → Progreso, exporta un JSON con las partidas emuladas guardadas. Se identifica cada ROM por SHA-1 y se comprueba la integridad del estado. No contiene archivos de firmware ni SVG. Al importar, solo se sustituyen los modelos incluidos, previa confirmación.
+
+### Textos P2 en inglés
+Traducción opcional del LCD japonés, solo visual: se conservan el firmware original, botones, animaciones, iconos, sonidos, datos de partida y medidas en gramos.
