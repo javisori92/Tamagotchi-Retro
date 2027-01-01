@@ -2,9 +2,20 @@
 let engine=null,timer=null,halt=false,clockMs=0,lastSent=0,held=new Set(),catching=false,input=[],interactiveUntil=0;
 const HZ=32768,clock=()=>Date.now(),send=(type,data={})=>postMessage({type,...data});
 function snapshot(){if(!engine)return;engine.snapshot_save();const data=new Uint8Array(engine.memory.buffer,engine.snapshot_ptr(),engine.snapshot_size()).slice();send('save',{data,at:clockMs});}
+// Epson E0C6S46 LCD driver is clocked at OSC1/1024 (32 Hz).
+// Latch all segments together at the hardware boundary, independently of
+// the worker message frequency and the browser's own refresh rate.
+const LCD_PERIOD=1024;
+let lcdDots=null,lcdIcons=null,lcdTick=0;
+function latchLCD(){
+ const m=engine.memory.buffer;
+ lcdDots=new Uint8Array(m,engine.lcd_ptr(),512).slice();
+ lcdIcons=new Uint8Array(m,engine.icons_ptr(),8).slice();
+ lcdTick=engine.ticks_now()>>>0;
+}
 function display(audio=true,events=[],startTick=0){
- const m=engine.memory.buffer;const dots=new Uint8Array(m,engine.lcd_ptr(),512).slice();const icons=new Uint8Array(m,engine.icons_ptr(),8).slice();
- send('frame',{dots,icons,frequency:audio?engine.tone_now()/10:0,events,startTick});
+ if(!lcdDots)latchLCD();
+ send('frame',{dots:lcdDots,icons:lcdIcons,lcdTick,frequency:audio?engine.tone_now()/10:0,events,startTick});
 }
 // Preserve each physical button edge in hardware time, even when two
 // messages arrive in one worker slice or the emulator is catching up.
@@ -26,11 +37,14 @@ function run(){
   const remaining=Math.floor((target-clockMs)*HZ/1000);
   if(edge&&edge.at<=now&&remaining<=0){input.shift();applyEdge(edge);continue;}
   if(remaining<=0)break;
-  const n=engine.run(Math.min(remaining,catching?32768:1024),150000);
+  const before=engine.ticks_now()>>>0;
+  const toScan=LCD_PERIOD-(before%LCD_PERIOD);
+  const n=engine.run(Math.min(remaining,catching?32768:toScan),150000);
   if(n<0){halt=true;send('error',{message:'El procesador alcanzó una instrucción no válida. Comprueba que sea una ROM Gen1 P1.'});return;}
   if(n===0)break;
   if(!catching){const p=new Uint32Array(engine.memory.buffer,engine.events_ptr(),engine.event_count()*2);for(let i=0;i<p.length;i+=2)events.push([((p[i]-first)>>>0)/HZ,p[i+1]/10]);}
   counts+=n;clockMs+=n*1000/HZ;
+  if(n>=toScan)latchLCD();
  }
  const interactive=now<interactiveUntil;
  if(now-lastSent>=(interactive?8:16)||events.length||catching){lastSent=now;if(catching){send('catchup',{seconds:Math.ceil(Math.max(0,now-clockMs)/1000)});}else display(true,events,first);}
@@ -49,7 +63,7 @@ async function boot(data){
  }
  if(loaded){for(let i=0;i<3;i++)engine.button(i,0);}
  clockMs=loaded&&Number.isFinite(data.state.at)?Math.min(clock(),data.state.at):clock();lastSent=0;
- display(false);send('ready',{restored:loaded});snapshot();run();
+ latchLCD();display(false);send('ready',{restored:loaded});snapshot();run();
 }
 onmessage=async e=>{try{
  const d=e.data;
@@ -62,6 +76,6 @@ onmessage=async e=>{try{
   run();
  }
  else if(d.type==='save')snapshot();
- else if(d.type==='reset'&&engine){clearTimeout(timer);engine.boot();halt=false;held.clear();input=[];interactiveUntil=0;clockMs=clock();snapshot();run();}
+ else if(d.type==='reset'&&engine){clearTimeout(timer);engine.boot();latchLCD();halt=false;held.clear();input=[];interactiveUntil=0;clockMs=clock();snapshot();run();}
  else if(d.type==='stop'){clearTimeout(timer);snapshot();halt=true;send('stopped');}
 }catch(err){send('error',{message:err instanceof Error?err.message:String(err)});}};

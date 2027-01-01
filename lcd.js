@@ -4,7 +4,7 @@
 (()=>{'use strict';
 const NS='http://www.w3.org/2000/svg',HASH='ab49471db21a00a3b3a68da39c40da69da5d7e1b',KEY='tama-lcd-artwork-v1';
 const make=n=>document.createElementNS(NS,n),el=id=>document.getElementById(id);
-let svg=null,dots=[],icons=[],lastFrame=null,lastActive=false,enabled=false,drawnDots=new Uint8Array(512).fill(255),drawnIcons=new Uint8Array(8).fill(255);
+let svg=null,dots=[],matrix=null,icons=[],lastFrame=null,lastActive=false,enabled=false,drawnDots=new Uint8Array(512).fill(255),drawnIcons=new Uint8Array(8).fill(255);
 function status(msg){if(el('lcdStatus'))el('lcdStatus').textContent=msg;}
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',b))).map(n=>n.toString(16).padStart(2,'0')).join('');
 function coord(d){const m=d.match(/^[mM]\s*([-\d.]+),([-\d.]+)/);if(!m)throw Error('Geometría LCD desconocida');return [Math.round((Number(m[1])-204.42161)/11),Math.round((Number(m[2])-478.44805)/11)];}
@@ -22,14 +22,15 @@ function build(text){
   if(n.localName==='path'){
    let [x,y]=coord(n.getAttribute('d'));const k=y*32+x;
    if(x<0||x>=32||y<0||y>=16||dd[k])throw Error('Matriz LCD incorrecta.');
-   const p=shape(n);p.dataset.dot=String(k);p.classList.add('lcd-dot');dd[k]=p;l.append(p);
+   dd[k]=n.getAttribute('d').replace(/^m/,'M');
   }else if(n.localName==='g'){
    let k=ids.indexOf(titleOf(n));if(k<0||ii[k])throw Error('Icono LCD incorrecto.');
    const g=make('g');g.setAttribute('transform',n.getAttribute('transform'));g.dataset.icon=String(k);g.classList.add('lcd-icon');for(const c of n.children)if(c.localName==='path')g.append(shape(c));ii[k]=g;l.append(g);
   }else throw Error('Elemento LCD incorrecto.');
  }
  if(dd.filter(Boolean).length!==512||ii.filter(Boolean).length!==8)throw Error('El mapa LCD no está completo.');
- svg?.remove();svg=next;dots=dd;icons=ii;drawnDots.fill(255);drawnIcons.fill(255);el('screen').parentElement.append(svg);enabled=true;render(lastFrame,lastActive);
+ const lit=make('path');lit.classList.add('lcd-matrix');l.append(lit);
+ svg?.remove();svg=next;dots=dd;matrix=lit;icons=ii;drawnDots.fill(255);drawnIcons.fill(255);el('screen').parentElement.append(svg);enabled=true;render(lastFrame,lastActive);
 }
 async function load(bytes,remember=true){
  if(bytes.byteLength!==139072||await hash(bytes)!==HASH)throw Error('Este SVG no coincide con la pantalla P1/P2 catalogada por MAME.');
@@ -40,7 +41,11 @@ function render(frame,active=true){
  lastFrame=frame;lastActive=active;
  if(!svg||!enabled)return false;
  const display=!!active;svg.toggleAttribute('hidden',!display);const screen=el('screen'),visibility=screen.parentElement.querySelector('.exact-lcd:not([hidden])')?'hidden':'visible';if(screen.style.visibility!==visibility)screen.style.visibility=visibility;if(!display)return false;
- for(let i=0;i<512;i++){const v=frame?.dots?.[i]?1:0;if(drawnDots[i]!==v){drawnDots[i]=v;dots[i].dataset.on=String(v);}}
+ // Replace the entire illuminated matrix with one compound path. No
+ // per-dot compositing layer, opacity transition or previous-pose buffer.
+ let changed=false;
+ for(let i=0;i<512;i++){const v=frame?.dots?.[i]?1:0;if(drawnDots[i]!==v){drawnDots[i]=v;changed=true;}}
+ if(changed)matrix.setAttribute('d',dots.filter((_,i)=>drawnDots[i]===1).join(' '));
  for(let i=0;i<8;i++){const v=frame?.icons?.[i]?1:0;if(drawnIcons[i]!==v){drawnIcons[i]=v;icons[i].dataset.on=String(v);}}
  return true;
 }
@@ -54,30 +59,5 @@ async function init({bundled=false}={}){
  status('Pantalla reconstruida · carga un tama.svg compatible.');
 }
 
-// The firmware writes its idle sprite in several small bursts (old/new pixels
-// coexist temporarily). Present the completed still-to-still update atomically.
-// Never blend pixels or debounce care/game/menu frames, and bound the wait.
-let idleHash=null,idleRaw=null,idleShown=null,idleSince=0,idlePending=null,idleBypassUntil=0;
-const idleEqual=(a,b)=>a&&b&&a.dots.every((v,i)=>v===b.dots[i])&&a.icons.every((v,i)=>v===b.icons[i]);
-const idleFrame=f=>f?.dots?.length===512&&f?.icons?.length===8&&!f.icons.slice(0,7).some(Boolean);
-function resetIdle(){idleHash=null;idleRaw=idleShown=idlePending=null;idleSince=0;idleBypassUntil=0;}
-function bypassIdle(now=performance.now()){idlePending=null;idleBypassUntil=now+2500;}
-function presentIdle(frame,model,now=performance.now()){
- if(!frame?.dots||!frame?.icons){resetIdle();return frame;}
- if(idleHash!==model){resetIdle();idleHash=model;}
- if(!idleRaw){idleRaw=idleShown=frame;idleSince=now;return frame;}
- const changed=!idleEqual(frame,idleRaw);
- const previous=idleRaw,stable=now-idleSince;
- if(changed){idleRaw=frame;idleSince=now;}
- if(now<idleBypassUntil||!idleFrame(frame)||!idleFrame(previous)||frame.icons[7]!==previous.icons[7]){
-  idlePending=null;return idleShown=frame;
- }
- if(changed&&!idlePending&&stable>=180)idlePending={start:now};
- if(idlePending){
-  if(now-idleSince<28&&now-idlePending.start<110)return idleShown;
-  idlePending=null;
- }
- return idleShown=frame;
-}
-window.TamaLCD={init,render,load,clear,presentIdle,bypassIdle,resetIdle,get loaded(){return !!svg},get active(){return !!svg&&enabled}};
+window.TamaLCD={init,render,load,clear,get loaded(){return !!svg},get active(){return !!svg&&enabled}};
 })();
