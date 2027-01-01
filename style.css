@@ -54,3 +54,56 @@ main{--toy-width:min(87vw,380px,65dvh)}
 .mini-lcd .mini-segment{fill:#30362d;opacity:.025}
 .mini-lcd .mini-segment[data-on="1"]{opacity:.94}
 #modelSelect{margin:0 0 8px}#modelStart{margin:0 0 8px}
+
+/* Full-screen lanyard. The original shell, LCD, button and chain proportions
+   stay in the shared normalized geometry above. Only the stage scales them. */
+html,body{width:100%;height:100%;overflow:hidden}
+body{display:block;min-height:0}
+main{width:100%;height:100vh;height:100dvh;min-height:0;padding:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+.hanging-stage{flex:1 1 0;min-height:0;position:relative;container-type:size;isolation:isolate}
+.pendant{
+ --toy-width:min(94vw,440px,calc(70vh - 96px));
+ --toy-width:min(94vw,440px,calc(70dvh - 96px));
+ width:100%;height:100%;display:flex;flex-direction:column;align-items:center;
+}
+@supports (height:1cqh){.pendant{--toy-width:min(94cqw,440px,calc(70cqh - 27px))}}
+.pendant .toy,.pendant .chain{flex:none}
+.pendant .toy{margin-top:-3px}
+.pendant::after{content:"";flex:.72 1 0;min-height:9px}
+.lanyard{flex:1.28 1 0;min-height:19px;width:100%;position:relative;pointer-events:none;z-index:3}
+.leather{
+ position:absolute;top:-2px;bottom:1px;left:50%;transform:translateX(-50%);
+ width:clamp(16px,calc(var(--toy-width)*.102),45px);border:1px solid #211711;border-top:0;
+ border-radius:0 0 7px 7px;
+ background:
+   repeating-linear-gradient(124deg,#ffffff06 0 1px,transparent 1px 5px),
+   repeating-linear-gradient(31deg,#0000000a 0 1px,transparent 1px 4px),
+   linear-gradient(90deg,#241811 0%,#584035 14%,#3e2e25 48%,#4a352a 78%,#211610 100%);
+ box-shadow:inset 2px 0 4px #ffffff18,inset -2px 0 5px #0005,3px 4px 8px #35261733;
+}
+.leather::before{
+ content:"";position:absolute;inset:0 3px 8px;border-left:1px dashed #b49b7c77;border-right:1px dashed #b49b7c77;border-radius:0 0 5px 5px;
+}
+.leather::after{
+ content:"";position:absolute;bottom:8px;left:50%;width:clamp(3px,calc(var(--toy-width)*.013),6px);aspect-ratio:1;transform:translateX(-50%);border-radius:100%;
+ background:radial-gradient(circle at 30% 25%,#ddd1bb 0%,#9f9180 38%,#3a3229 80%);box-shadow:0 1px 2px #000a;
+}
+.lanyard-ring{
+ position:absolute;left:50%;bottom:calc(var(--toy-width)*-.023);
+ transform:translateX(-50%);width:calc(var(--toy-width)*.205);height:calc(var(--toy-width)*.055);
+ border:clamp(2px,calc(var(--toy-width)*.008),4px) solid #8e887b;border-top-color:#eee9de;border-bottom-color:#55534d;
+ border-radius:50%;box-shadow:inset 0 1px 2px #fff9,0 2px 3px #0004;z-index:-1;
+}
+.app-footer{
+ flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;
+ padding:0 max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+.app-footer .under{margin:0;gap:8px}
+.app-footer #engineBadge{margin:0;font-size:11px;line-height:1.35;max-width:100%;overflow-wrap:anywhere}
+@media(min-height:660px) and (orientation:portrait){.app-footer{gap:6px;padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(max-height:500px) and (orientation:landscape){
+ .app-footer{gap:2px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+ .app-footer .under{gap:6px}
+ .app-footer .under button{min-height:36px;padding:7px 12px}
+ .pendant .chain i:nth-child(9){min-width:0}
+}

@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e2dad1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Tamagotchi"><meta name="description" content="Mascota digital retro · simulación y emulación local Gen1"><title>Tamagotchi Retro</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="stylesheet" href="style.css"></head><body>
-<main><div class="chain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e2dad1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tamagotchi"><meta name="description" content="Mascota digital retro · simulación y emulación local Gen1"><title>Tamagotchi Retro</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="stylesheet" href="style.css"></head><body>
+<main><div class="hanging-stage"><div class="pendant"><div class="lanyard" aria-hidden="true"><div class="leather"></div><div class="lanyard-ring"></div></div><div class="chain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <section class="toy" id="toy" aria-label="Tamagotchi Gen1 de tres botones">
  <div class="eyelet" aria-hidden="true"></div><div class="logo" aria-hidden="true">Tamagotchi<span>™</span></div><div class="shell-seam" aria-hidden="true"></div>
  <div class="frame" aria-hidden="true"></div><div class="lcd"><canvas id="screen" width="68" height="64" role="img" aria-label="Pantalla LCD"></canvas></div>
  <div class="buttons"><button data-key="A" aria-label="A · Seleccionar"></button><button data-key="B" aria-label="B · Confirmar"></button><button data-key="C" aria-label="C · Cancelar"></button></div>
 </section>
-<div class="under"><button id="options" aria-haspopup="dialog" type="button">⚙ Carcasa y ajustes</button><button id="help" type="button">Cómo jugar</button><button id="install" type="button" hidden>Instalar app</button></div>
-<p class="note" id="engineBadge" role="status">Simulación no oficial · Gen1</p>
+</div></div>
+<footer class="app-footer"><div class="under"><button id="options" aria-haspopup="dialog" type="button">⚙ Carcasa y ajustes</button><button id="help" type="button">Cómo jugar</button><button id="install" type="button" hidden>Instalar app</button></div>
+<p class="note" id="engineBadge" role="status">Simulación no oficial · Gen1</p></footer>
 <p id="status" class="sr" aria-live="polite"></p></main>
 <dialog id="settings"><form method="dialog"><header><h2>Tu Tamagotchi</h2><button aria-label="Cerrar">×</button></header>
 <h3>Carcasas originales</h3><div id="swatches" class="swatches"></div><label>Modelo <select id="shell"></select></label><div id="customColors" hidden><label>Carcasa <input type="color" id="customShell" value="#eee4ca"></label><label>Marco <input type="color" id="customFrame" value="#262521"></label><label>Botones <input type="color" id="customButtons" value="#222220"></label></div>
