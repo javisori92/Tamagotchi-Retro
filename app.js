@@ -79,7 +79,7 @@ function background(){
  for(let i=0;i<4;i++){const heart=['11011','11111','11111','01110','00100'];const star=['10001','01010','11111','01010','10001'];pix(i%2?heart:star,4+i*15,4,2,i%2?'#a1aaa0':'#bca09c');pix(i%2?star:heart,4+i*15,51,2,i%2?'#bca09c':'#a1aaa0')}
 }
 function renderHardware(data){
- data=TamaP2English.translate(data,TamaEmulator.hash);
+ data=TamaP2English.present(data,TamaEmulator.hash);
  if(data?.model==='mini'||TamaEmulator.model==='Mini Pets 8 en 1'){
   TamaLCD.render(null,false);
   if(MiniLCD.render(data,true))return;

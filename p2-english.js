@@ -9,6 +9,22 @@ function translate(frame,hash){if(!enabled||hash!==P2||frame?.dots?.length!==512
  if(match(d,0,0,age.anchor)&&match(d,24,0,age.srcYear)&&match(d,24,8,age.srcGram)){const copy=d.slice();write(copy,24,0,age.dstYear);write(copy,24,8,age.dstGram);return {...frame,dots:copy};}
  return frame;
 }
-function init(onChange){const c=document.getElementById('p2English');if(!c)return;c.checked=enabled;c.onchange=()=>{enabled=c.checked;try{localStorage.setItem(KEY,String(enabled))}catch{};onChange?.()};}
-const api={translate,init,get enabled(){return enabled}};if(typeof module==='object')module.exports=api;else window.TamaP2English=api;
+/* LCD firmware writes one column/nibble at a time; a render can arrive during those writes.
+   Commit an entire settled image, never expose a half-written Japanese label. This is
+   presentation-only: CPU, input, sound and the saved raw LCD state remain real-time. */
+const SETTLE_MS=48;
+let lastObserved=null,candidate=null,candidateSince=0,presented=null;
+function resetPresentation(){lastObserved=candidate=presented=null;candidateSince=0;}
+function sameFrame(a,b){if(!a||!b||a.dots.length!==b.dots.length||a.icons?.length!==b.icons?.length)return false;for(let i=0;i<a.dots.length;i++)if(!!a.dots[i]!==!!b.dots[i])return false;for(let i=0;i<(a.icons?.length||0);i++)if(!!a.icons[i]!==!!b.icons[i])return false;return true;}
+function present(frame,hash,now=performance.now()){
+ if(!enabled||hash!==P2||frame?.dots?.length!==512){resetPresentation();return frame;}
+ if(frame===lastObserved)return presented;
+ lastObserved=frame;
+ if(!presented)presented={...frame,dots:new Uint8Array(512),icons:new Uint8Array(frame.icons?.length||8)};
+ if(!sameFrame(frame,candidate)){candidate=frame;candidateSince=now;return presented;}
+ if(now-candidateSince>=SETTLE_MS)presented=translate(frame,hash);
+ return presented;
+}
+function init(onChange){const c=document.getElementById('p2English');if(!c)return;c.checked=enabled;c.onchange=()=>{enabled=c.checked;resetPresentation();try{localStorage.setItem(KEY,String(enabled))}catch{};onChange?.()};}
+const api={translate,present,resetPresentation,init,get enabled(){return enabled}};if(typeof module==='object')module.exports=api;else window.TamaP2English=api;
 })();
