@@ -37,3 +37,20 @@ assert(changes.every(f=>f.lcdTick===0||f.dots[0]===1));
 assert.equal(changes.at(-1).lcdTick,32768);
 assert(changes.length>=30&&changes.length<=33);
 console.log('PASS: native 32 Hz LCD latching (memory writes between scans are not displayed).');
+// Display an entire passive pose, not the sequential LCD RAM writes.
+// The selected icon must not disable the protection when walking.
+vm.runInContext('testPose=(d,i,b)=>{const f=coherentPose(d,i,b);lcdDots=f.dots;lcdIcons=f.icons;return f.dots;}',context);
+for (const selected of [false,true]) {
+ vm.runInContext('resetPresentation();lcdDots=lcdIcons=null',context);
+ const icon=new Uint8Array(8);if(selected)icon[0]=1;
+ const pose=n=>Uint8Array.from({length:512},(_,i)=>+(i===n));
+ const first=pose(3),partial=pose(4),complete=pose(5);
+ for(let i=0;i<8;i++)assert.equal(context.testPose(first,icon,false),first);
+ assert.equal(context.testPose(partial,icon,false),first);
+ assert.equal(context.testPose(complete,icon,false),first);
+ assert.equal(context.testPose(complete,icon,false),first);
+ assert.equal(context.testPose(complete,icon,false),complete);
+ // Immediate interaction bypass must keep every authored frame.
+ assert.equal(context.testPose(partial,icon,true),partial);
+}
+console.log('PASS: passive motion commits whole poses, with or without selected icon; input frames bypass.');
