@@ -78,20 +78,28 @@ function background(){
  for(let y=16;y<48;y+=8)for(let x=0;x<64;x+=8){ctx.fillStyle=(((x+y)/8)&1)?'#a5b4ac':'#bfa6a3';ctx.fillRect(x,y,8,8);}
  for(let i=0;i<4;i++){const heart=['11011','11111','11111','01110','00100'];const star=['10001','01010','11111','01010','10001'];pix(i%2?heart:star,4+i*15,4,2,i%2?'#a1aaa0':'#bca09c');pix(i%2?star:heart,4+i*15,51,2,i%2?'#bca09c':'#a1aaa0')}
 }
+let lastCanvasFrame=null;
+function sameCanvasFrame(a,b){
+ if(!a||!b||a.hash!==TamaEmulator.hash||a.dots.length!==b.dots?.length||a.icons.length!==b.icons?.length)return false;
+ return a.dots.every((v,i)=>v===b.dots[i])&&a.icons.every((v,i)=>v===b.icons[i]);
+}
 function renderHardware(data){
  data=TamaP2English.present(data,TamaEmulator.hash);
  if(data?.model==='mini'||TamaEmulator.model==='Mini Pets 8 en 1'){
-  TamaLCD.render(null,false);
+  lastCanvasFrame=null;TamaLCD.render(null,false);
   if(MiniLCD.render(data,true))return;
   ctx.clearRect(-2,0,68,64);ctx.fillStyle='#b8b894';ctx.fillRect(-2,0,68,64);
   ctx.fillStyle='#30392a';ctx.font='5px system-ui';ctx.textAlign='center';ctx.fillText('CARGAR SVG',32,31);ctx.fillText('EN AJUSTES',32,38);ctx.textAlign='start';return;
  }
  MiniLCD.render(null,false);
- if(window.TamaLCD?.render(data,true))return;ctx.clearRect(-2,0,68,64);background();
+ if(window.TamaLCD?.render(data,true)){lastCanvasFrame=null;return;}
+ if(sameCanvasFrame(lastCanvasFrame,data))return;
+ lastCanvasFrame=data?.dots&&data?.icons?{hash:TamaEmulator.hash,dots:data.dots,icons:data.icons}:null;
+ ctx.clearRect(-2,0,68,64);background();
  for(let y=0;y<16;y++)for(let x=0;x<32;x++){ctx.fillStyle=data?.dots?.[y*32+x]?ink:'#77826825';ctx.fillRect(x*2,16+y*2,2,2);}
  ICONS.forEach((p,i)=>{const x=5+i%4*15,y=i<4?3:53;pix(p,x,y,1,data?.icons?.[i]?ink:off);});
  cv.setAttribute('aria-label','Pantalla LCD del firmware original, matriz de 32 por 16 píxeles.');}
-function render(){if(TamaEmulator.active){renderHardware(TamaEmulator.frame);return;}window.TamaLCD?.render(null,false);MiniLCD.render(null,false);ctx.clearRect(-2,0,68,64);background();
+function render(){if(TamaEmulator.active){renderHardware(TamaEmulator.frame);return;}lastCanvasFrame=null;window.TamaLCD?.render(null,false);MiniLCD.render(null,false);ctx.clearRect(-2,0,68,64);background();
 ICONS.forEach((p,i)=>{const x=5+i%4*15,y=i<4?3:53;pix(p,x,y,1,sel===i||i===7&&s.attention?ink:off);if(sel===i){ctx.fillStyle=ink;ctx.fillRect(x-2,y+9,10,1)}});
 if(view==='clock'||view==='setclock'){const d=C.clock(s,Date.now()),hh=view==='setclock'?clockHour:d.getHours(),mm=view==='setclock'?clockMin:d.getMinutes();center(view==='setclock'?'SET':'TIME',18);center(String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),29,2);if(view==='setclock')center('A H B M C OK',43);}
 else if(view==='food'||view==='light'){center(view==='food'?'FOOD':'LIGHT',16);const a=view==='food'?['MEAL','SNACK']:['ON','OFF'];words((opt===0?' >':'  ')+a[0],14,27);words((opt===1?' >':'  ')+a[1],14,36);ctx.fillStyle=ink;ctx.fillRect(12,27+opt*9,2,5);}
@@ -116,11 +124,11 @@ else if(k==='C'){sel=-1;}
 else if(k==='B'){if(sel===-1)view='clock';else if(s.stage==='egg'){sel=-1;}else if(sel===0){view='food';opt=0}else if(sel===1){view='light';opt=s.light?0:1}else if(sel===2){if(s.asleep||s.attention==='discipline')result(false);else {view='game';round=wins=0;feedback='';dir=Math.random()<.5?0:1}}else if(sel===3)result(C.action(s,'medicine'),'medicine');else if(sel===4)result(C.action(s,'clean'),'clean');else if(sel===5){view='health';health=0}else if(sel===6)result(C.action(s,'discipline'),'discipline');}
 render();save();}
 function combo(){if(s.stage==='dead'){const p=s;animation=null;s=C.initial(Date.now(),p);for(const n of ['customShell','customFrame','customButtons'])s[n]=p[n];view='pet';sel=-1;feedback='';lastAttention=null;}else if(view==='clock'){let now=C.clock(s,Date.now());clockHour=now.getHours();clockMin=now.getMinutes();C.pause(s,Date.now());view='setclock';}else if(view==='pet'){s.sound=!s.sound;TamaEmulator.setSound(s.sound);feedback=s.sound?'SOUND':'MUTE';until=Date.now()+1100;applyShell();}render();save();}
-const held=new Set();let timer=0,combined=false;function down(k){if(held.has(k))return;held.add(k);document.querySelector('[data-key='+k+']').classList.add('pressed');if(TamaEmulator.active){if(s.vibrate&&navigator.vibrate)navigator.vibrate(15);TamaEmulator.button(k,true);return;}if(held.has('A')&&held.has('C')){clearTimeout(timer);combined=true;combo();}else if(k==='B')key(k);else {clearTimeout(timer);timer=setTimeout(()=>{if(!combined){key(k);combined=true}},280)}}
+const held=new Set();let timer=0,combined=false;function down(k){if(held.has(k)||(TamaEmulator.active&&!TamaEmulator.ready))return;held.add(k);document.querySelector('[data-key='+k+']').classList.add('pressed');if(TamaEmulator.active){TamaEmulator.button(k,true);if(s.vibrate&&navigator.vibrate)navigator.vibrate(15);return;}if(held.has('A')&&held.has('C')){clearTimeout(timer);combined=true;combo();}else if(k==='B')key(k);else {clearTimeout(timer);timer=setTimeout(()=>{if(!combined){key(k);combined=true}},280)}}
 function up(k){document.querySelector('[data-key='+k+']')?.classList.remove('pressed');if(!held.has(k))return;held.delete(k);if(TamaEmulator.active){TamaEmulator.button(k,false);return;}if(k!=='B'&&!combined){clearTimeout(timer);key(k);combined=true;}if(!held.size)combined=false;}
-for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);down(k)});b.addEventListener('pointerup',e=>{e.preventDefault();up(k)});b.addEventListener('pointercancel',()=>up(k));b.addEventListener('click',e=>{if(e.detail===0){if(TamaEmulator.active){TamaEmulator.button(k,true);setTimeout(()=>TamaEmulator.button(k,false),110)}else key(k)}});}
+for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();down(k);try{b.setPointerCapture(e.pointerId)}catch{}});b.addEventListener('pointerup',e=>{e.preventDefault();up(k)});b.addEventListener('pointercancel',()=>up(k));b.addEventListener('lostpointercapture',()=>up(k));b.addEventListener('click',e=>{if(e.detail===0){if(TamaEmulator.active){TamaEmulator.button(k,true);setTimeout(()=>TamaEmulator.button(k,false),110)}else key(k)}});}
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const k=e.key.toUpperCase();if(['A','B','C'].includes(k)&&!e.repeat){e.preventDefault();down(k)}});document.addEventListener('keyup',e=>{const k=e.key.toUpperCase();if(['A','B','C'].includes(k)){e.preventDefault();up(k)}});
-window.addEventListener('blur',()=>{for(const k of [...held])up(k)});
+window.addEventListener('blur',()=>{for(const k of [...held])up(k)});document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k of [...held])up(k)});
 function advance(){if(TamaEmulator.active)return;const before=s.stage,oldForm=s.form;C.tick(s);if(before!==s.stage&&view==='pet'&&s.stage!=='dead')animate(before==='egg'?'hatch':'evolve',2300,{oldForm});if(s.attention!==lastAttention&&s.attention){beep('attention');el('status').textContent='Tu mascota necesita atención.';}lastAttention=s.attention;render();save();}
 // Preserve the simulation's save file and maintain the original engine's independent state.
 function syncEngineUI(active=TamaEmulator.active){el('modeSim').setAttribute('aria-pressed',String(!active));el('modeRom').setAttribute('aria-pressed',String(active));el('engineBadge').textContent=active?'Emulación '+(TamaEmulator.model||'original')+' · firmware local':'Simulación no oficial · Gen1';}
