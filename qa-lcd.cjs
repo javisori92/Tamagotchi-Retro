@@ -37,20 +37,25 @@ assert(changes.every(f=>f.lcdTick===0||f.dots[0]===1));
 assert.equal(changes.at(-1).lcdTick,32768);
 assert(changes.length>=30&&changes.length<=33);
 console.log('PASS: native 32 Hz LCD latching (memory writes between scans are not displayed).');
-// Display an entire passive pose, not the sequential LCD RAM writes.
-// The selected icon must not disable the protection when walking.
-vm.runInContext('testPose=(d,i,b)=>{const f=coherentPose(d,i,b);lcdDots=f.dots;lcdIcons=f.icons;return f.dots;}',context);
+// A consistent delay anchored to the first write, while only complete
+// poses are presented. Selecting an icon must not disable idle protection.
+vm.runInContext('testPose=(d,i,t,emit,b)=>{const f=coherentPose(d,i,t,emit,b);if(f){lcdDots=f.dots;lcdIcons=f.icons;return f.dots;}return null;}',context);
 for (const selected of [false,true]) {
- vm.runInContext('resetPresentation();lcdDots=lcdIcons=null',context);
- const icon=new Uint8Array(8);if(selected)icon[0]=1;
- const pose=n=>Uint8Array.from({length:512},(_,i)=>+(i===n));
- const first=pose(3),partial=pose(4),complete=pose(5);
- for(let i=0;i<8;i++)assert.equal(context.testPose(first,icon,false),first);
- assert.equal(context.testPose(partial,icon,false),first);
- assert.equal(context.testPose(complete,icon,false),first);
- assert.equal(context.testPose(complete,icon,false),first);
- assert.equal(context.testPose(complete,icon,false),complete);
- // Immediate interaction bypass must keep every authored frame.
- assert.equal(context.testPose(partial,icon,true),partial);
+ for (const completeAt of [2048,2560]) {
+  vm.runInContext('resetPresentation();lcdDots=lcdIcons=null',context);
+  const icon=new Uint8Array(8);if(selected)icon[0]=1;
+  const pose=n=>Uint8Array.from({length:512},(_,i)=>+(i===n));
+  const first=pose(3),partial=pose(4),complete=pose(5);
+  for(let t=0;t<=8192;t+=128)if(t%1024===0)assert.deepEqual(context.testPose(first,icon,t,true,false),first);else context.testPose(first,icon,t,false,false);
+  const onset=8320;
+  let changes=[];
+  for(let t=onset;t<16000;t+=128){
+   const f=t<onset+completeAt?partial:complete;
+   const emitted=context.testPose(f,icon,t,t%1024===0,false);
+   if(emitted&&emitted[5])changes.push(t);
+  }
+  assert.equal(changes[0],12032,'fixed phase must not depend on drawing time');
+  assert.deepEqual(context.testPose(partial,icon,16384,true,true),partial);
+ }
 }
-console.log('PASS: passive motion commits whole poses, with or without selected icon; input frames bypass.');
+console.log('PASS: fixed idle phase, with and without selected icon; input frames bypass.');
