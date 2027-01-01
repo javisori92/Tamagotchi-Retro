@@ -4,7 +4,7 @@
 (()=>{'use strict';
 const NS='http://www.w3.org/2000/svg',HASH='ab49471db21a00a3b3a68da39c40da69da5d7e1b',KEY='tama-lcd-artwork-v1';
 const make=n=>document.createElementNS(NS,n),el=id=>document.getElementById(id);
-let svg=null,dots=[],icons=[],lastFrame=null,lastActive=false,enabled=false;
+let svg=null,dots=[],icons=[],lastFrame=null,lastActive=false,enabled=false,drawnDots=new Uint8Array(512).fill(255),drawnIcons=new Uint8Array(8).fill(255);
 function status(msg){if(el('lcdStatus'))el('lcdStatus').textContent=msg;}
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',b))).map(n=>n.toString(16).padStart(2,'0')).join('');
 function coord(d){const m=d.match(/^[mM]\s*([-\d.]+),([-\d.]+)/);if(!m)throw Error('Geometría LCD desconocida');return [Math.round((Number(m[1])-204.42161)/11),Math.round((Number(m[2])-478.44805)/11)];}
@@ -29,7 +29,7 @@ function build(text){
   }else throw Error('Elemento LCD incorrecto.');
  }
  if(dd.filter(Boolean).length!==512||ii.filter(Boolean).length!==8)throw Error('El mapa LCD no está completo.');
- svg?.remove();svg=next;dots=dd;icons=ii;el('screen').parentElement.append(svg);enabled=true;render(lastFrame,lastActive);
+ svg?.remove();svg=next;dots=dd;icons=ii;drawnDots.fill(255);drawnIcons.fill(255);el('screen').parentElement.append(svg);enabled=true;render(lastFrame,lastActive);
 }
 async function load(bytes,remember=true){
  if(bytes.byteLength!==139072||await hash(bytes)!==HASH)throw Error('Este SVG no coincide con la pantalla P1/P2 catalogada por MAME.');
@@ -39,12 +39,12 @@ async function load(bytes,remember=true){
 function render(frame,active=true){
  lastFrame=frame;lastActive=active;
  if(!svg||!enabled)return false;
- const display=!!active;svg.hidden=!display;el('screen').style.visibility=display?'hidden':'visible';if(!display)return false;
- for(let i=0;i<512;i++){const v=frame?.dots?.[i]?'1':'0';if(dots[i].dataset.on!==v)dots[i].dataset.on=v;}
- for(let i=0;i<8;i++){const v=frame?.icons?.[i]?'1':'0';if(icons[i].dataset.on!==v)icons[i].dataset.on=v;}
+ const display=!!active;svg.toggleAttribute('hidden',!display);const screen=el('screen'),visibility=screen.parentElement.querySelector('.exact-lcd:not([hidden])')?'hidden':'visible';if(screen.style.visibility!==visibility)screen.style.visibility=visibility;if(!display)return false;
+ for(let i=0;i<512;i++){const v=frame?.dots?.[i]?1:0;if(drawnDots[i]!==v){drawnDots[i]=v;dots[i].dataset.on=String(v);}}
+ for(let i=0;i<8;i++){const v=frame?.icons?.[i]?1:0;if(drawnIcons[i]!==v){drawnIcons[i]=v;icons[i].dataset.on=String(v);}}
  return true;
 }
-function clear(){enabled=false;svg?.remove();svg=null;el('screen').style.visibility='visible';try{localStorage.removeItem(KEY)}catch{}status('Pantalla reconstruida · carga un tama.svg compatible.');if(lastActive)window.dispatchEvent(new Event('tama-lcd-cleared'));}
+function clear(){enabled=false;svg?.remove();svg=null;const screen=el('screen');screen.style.visibility=screen.parentElement.querySelector('.exact-lcd:not([hidden])')?'hidden':'visible';try{localStorage.removeItem(KEY)}catch{}status('Pantalla reconstruida · carga un tama.svg compatible.');if(lastActive)window.dispatchEvent(new Event('tama-lcd-cleared'));}
 async function init({bundled=false}={}){
  const file=el('lcdFile');if(file)file.onchange=async()=>{if(!file.files[0])return;try{await load(await file.files[0].arrayBuffer())}catch(e){status(e.message)}finally{file.value=''}};
  if(el('lcdForget'))el('lcdForget').onclick=clear;

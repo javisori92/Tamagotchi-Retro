@@ -33,9 +33,9 @@ function run(){
   const n=core.clock();if(!Number.isFinite(n)||n<=0)throw Error('Ciclo inválido en EM73000.');
   ticks+=n;remaining-=n;cycles+=n;clockMs+=n*1000/HZ;
  }
- if(now-lastSent>=33||events.length||catching){lastSent=now;if(catching)send('catchup',{seconds:Math.ceil(Math.max(0,now-clockMs)/1000)});else display(true,first);}
+ if(now-lastSent>=16||events.length||catching){lastSent=now;if(catching)send('catchup',{seconds:Math.ceil(Math.max(0,now-clockMs)/1000)});else display(true,first);}
  if(!catching&&now-lastSave>=2000){lastSave=now;snapshot();}
- timer=setTimeout(()=>{try{run()}catch(e){halt=true;send('error',{message:e.message})}},catching?0:12);
+ timer=setTimeout(()=>{try{run()}catch(e){halt=true;send('error',{message:e.message})}},catching?0:8);
 }
 let currentBytes=null;
 function boot(d){

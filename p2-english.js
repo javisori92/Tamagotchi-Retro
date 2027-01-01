@@ -9,20 +9,44 @@ function translate(frame,hash){if(!enabled||hash!==P2||frame?.dots?.length!==512
  if(match(d,0,0,age.anchor)&&match(d,24,0,age.srcYear)&&match(d,24,8,age.srcGram)){const copy=d.slice();write(copy,24,0,age.dstYear);write(copy,24,8,age.dstGram);return {...frame,dots:copy};}
  return frame;
 }
-/* LCD firmware writes one column/nibble at a time; a render can arrive during those writes.
-   Commit an entire settled image, never expose a half-written Japanese label. This is
-   presentation-only: CPU, input, sound and the saved raw LCD state remain real-time. */
-const SETTLE_MS=48;
-let lastObserved=null,candidate=null,candidateSince=0,presented=null;
-function resetPresentation(){lastObserved=candidate=presented=null;candidateSince=0;}
+/* Translation must never debounce the physical LCD. Only hold short,
+   partially written menu labels, not pet sprites, games or washing. Stable
+   translated labels are committed atomically; the raw firmware remains intact. */
+const SETTLE_MS=48, MENU_EXIT_MS=100;
+let lastObserved=null,candidate=null,candidateSince=0,presented=null,lastTranslatedAt=-Infinity;
+function resetPresentation(){lastObserved=candidate=presented=null;candidateSince=0;lastTranslatedAt=-Infinity;}
 function sameFrame(a,b){if(!a||!b||a.dots.length!==b.dots.length||a.icons?.length!==b.icons?.length)return false;for(let i=0;i<a.dots.length;i++)if(!!a.dots[i]!==!!b.dots[i])return false;for(let i=0;i<(a.icons?.length||0);i++)if(!!a.icons[i]!==!!b.icons[i])return false;return true;}
+function resemblesLabel(d,x,y,rows){
+ let expected=0,actual=0,overlap=0;
+ for(let i=0;i<rows.length;i++)for(let k=0;k<rows[i].length;k++){
+  const a=!!d[(y+i)*32+x+k],b=rows[i][k]==='1';
+  if(a)actual++;if(b)expected++;if(a&&b)overlap++;
+ }
+ // A partly written label is mostly recognizable glyph pixels. Pet sprites
+ // and moving water are not label candidates merely because an icon is lit.
+ return overlap>=8&&overlap>=actual*.72&&overlap>=expected*.18;
+}
+function partialLabel(frame){
+ const d=frame.dots,ic=frame.icons||[];
+ for(const p of patterns)if(ic[p.icon]&&resemblesLabel(d,p.x,p.y,p.src))return true;
+ return ic[5]&&(resemblesLabel(d,24,0,age.srcYear)||resemblesLabel(d,24,8,age.srcGram));
+}
 function present(frame,hash,now=performance.now()){
  if(!enabled||hash!==P2||frame?.dots?.length!==512){resetPresentation();return frame;}
  if(frame===lastObserved)return presented;
  lastObserved=frame;
+ const translated=translate(frame,hash);
+ // Exact matches are already complete, so they never need a waiting period.
+ if(translated!==frame){candidate=null;lastTranslatedAt=now;return presented=translated;}
+ // Firmware may erase the old glyphs column by column while drawing the next
+ // sprite. Keep the translated screen only during that short menu transition.
+ if(presented&&now-lastTranslatedAt<MENU_EXIT_MS)return presented;
+ // The four care/game icons without text and idle/egg/attention are raw LCD.
+ // This includes every frame of the fast toilet/washing animation.
+ if(!partialLabel(frame)){candidate=null;return presented=frame;}
  if(!presented)presented={...frame,dots:new Uint8Array(512),icons:new Uint8Array(frame.icons?.length||8)};
- if(!sameFrame(frame,candidate)){candidate=frame;candidateSince=now;return presented;}
- if(now-candidateSince>=SETTLE_MS)presented=translate(frame,hash);
+ if(!sameFrame(frame,candidate)){candidate=frame;candidateSince=now;}
+ else if(now-candidateSince>=SETTLE_MS)presented=frame;
  return presented;
 }
 function init(onChange){const c=document.getElementById('p2English');if(!c)return;c.checked=enabled;c.onchange=()=>{enabled=c.checked;resetPresentation();try{localStorage.setItem(KEY,String(enabled))}catch{};onChange?.()};}

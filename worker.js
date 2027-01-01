@@ -19,9 +19,9 @@ function run(){
   if(!catching){const p=new Uint32Array(engine.memory.buffer,engine.events_ptr(),engine.event_count()*2);for(let i=0;i<p.length;i+=2)events.push([((p[i]-first)>>>0)/HZ,p[i+1]/10]);}
   counts+=n;remaining-=n;clockMs+=n*1000/HZ;
  }
- if(now-lastSent>=33||events.length||catching){lastSent=now;if(catching){send('catchup',{seconds:Math.ceil(Math.max(0,now-clockMs)/1000)});}else display(true,events,first);}
+ if(now-lastSent>=16||events.length||catching){lastSent=now;if(catching){send('catchup',{seconds:Math.ceil(Math.max(0,now-clockMs)/1000)});}else display(true,events,first);}
  if(!catching&&Math.floor(clockMs/2000)!==Math.floor((clockMs-counts*1000/HZ)/2000))snapshot();
- timer=setTimeout(run,catching?0:12);
+ timer=setTimeout(run,catching?0:8);
 }
 async function boot(data){
  if(timer)clearTimeout(timer);halt=false;held.clear();

@@ -32,9 +32,9 @@ async function load(bytes,remember=true){
 function render(frame,active=true){
  visible=active;last=frame;
  if(!svg)return false;
- svg.hidden=!active;el('screen').style.visibility=active?'hidden':'visible';
+ svg.toggleAttribute('hidden',!active);const screen=el('screen'),visibility=screen.parentElement.querySelector('.exact-lcd:not([hidden])')?'hidden':'visible';if(screen.style.visibility!==visibility)screen.style.visibility=visibility;
  if(!active)return false;
- for(const {node,i,b} of segments){const v=((frame?.vram?.[i]||0)>>b)&1?'1':'0';if(node.dataset.on!==v)node.dataset.on=v;}
+ for(const segment of segments){const {node,i,b}=segment,v=((frame?.vram?.[i]||0)>>b)&1;if(segment.drawn!==v){segment.drawn=v;node.dataset.on=String(v);}}
  return true;
 }
 async function init({bundled=false}={}){
