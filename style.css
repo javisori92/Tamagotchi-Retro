@@ -48,3 +48,9 @@ main{--toy-width:min(87vw,380px,65dvh)}
 .exact-lcd .lcd-dot{fill:#4d5941;fill-opacity:.07}
 .exact-lcd .lcd-icon{fill:#4d5941;fill-opacity:.27}
 .exact-lcd [data-on="1"]{fill:#30392a;fill-opacity:.92}
+
+/* Same shell geometry; artwork cropped to the original LCD only. */
+.mini-lcd{background:#c6cdd3;filter:contrast(.94)}
+.mini-lcd .mini-segment{fill:#30362d;opacity:.025}
+.mini-lcd .mini-segment[data-on="1"]{opacity:.94}
+#modelSelect{margin:0 0 8px}#modelStart{margin:0 0 8px}

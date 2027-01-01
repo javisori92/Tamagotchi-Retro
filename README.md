@@ -5,3 +5,6 @@ Abre la página de GitHub Pages; se puede añadir a pantalla de inicio en Safari
 No se distribuyen ROMs ni grabaciones del dispositivo. No subir imágenes de firmware al repositorio.
 ## Código fuente
 TamaLIB (GPL-2.0 o posterior) y la aplicación se incluyen en codigo-fuente.zip. Ver LICENSE y avisos en el archivo. 
+
+### Mini Pets 8 en 1
+Emulador original EM73000 (455 kHz), portado de BrickEmuPy de azya52 (CC0). Conserva las carcasas de Tamagotchi; el LCD y sus 290 segmentos se importan de la pantalla aportada por el usuario. Cada ROM tiene una partida independiente. La edición pública no incluye firmware ni SVG suministrados.
