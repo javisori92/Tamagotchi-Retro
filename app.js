@@ -78,11 +78,11 @@ function background(){
  for(let y=16;y<48;y+=8)for(let x=0;x<64;x+=8){ctx.fillStyle=(((x+y)/8)&1)?'#a5b4ac':'#bfa6a3';ctx.fillRect(x,y,8,8);}
  for(let i=0;i<4;i++){const heart=['11011','11111','11111','01110','00100'];const star=['10001','01010','11111','01010','10001'];pix(i%2?heart:star,4+i*15,4,2,i%2?'#a1aaa0':'#bca09c');pix(i%2?star:heart,4+i*15,51,2,i%2?'#bca09c':'#a1aaa0')}
 }
-function renderHardware(data){ctx.clearRect(-2,0,68,64);background();
+function renderHardware(data){if(window.TamaLCD?.render(data,true))return;ctx.clearRect(-2,0,68,64);background();
  for(let y=0;y<16;y++)for(let x=0;x<32;x++){ctx.fillStyle=data?.dots?.[y*32+x]?ink:'#77826825';ctx.fillRect(x*2,16+y*2,2,2);}
  ICONS.forEach((p,i)=>{const x=5+i%4*15,y=i<4?3:53;pix(p,x,y,1,data?.icons?.[i]?ink:off);});
  cv.setAttribute('aria-label','Pantalla LCD del firmware original, matriz de 32 por 16 píxeles.');}
-function render(){if(TamaEmulator.active){renderHardware(TamaEmulator.frame);return;}ctx.clearRect(-2,0,68,64);background();
+function render(){if(TamaEmulator.active){renderHardware(TamaEmulator.frame);return;}window.TamaLCD?.render(null,false);ctx.clearRect(-2,0,68,64);background();
 ICONS.forEach((p,i)=>{const x=5+i%4*15,y=i<4?3:53;pix(p,x,y,1,sel===i||i===7&&s.attention?ink:off);if(sel===i){ctx.fillStyle=ink;ctx.fillRect(x-2,y+9,10,1)}});
 if(view==='clock'||view==='setclock'){const d=C.clock(s,Date.now()),hh=view==='setclock'?clockHour:d.getHours(),mm=view==='setclock'?clockMin:d.getMinutes();center(view==='setclock'?'SET':'TIME',18);center(String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'),29,2);if(view==='setclock')center('A H B M C OK',43);}
 else if(view==='food'||view==='light'){center(view==='food'?'FOOD':'LIGHT',16);const a=view==='food'?['MEAL','SNACK']:['ON','OFF'];words((opt===0?' >':'  ')+a[0],14,27);words((opt===1?' >':'  ')+a[1],14,36);ctx.fillStyle=ink;ctx.fillRect(12,27+opt*9,2,5);}
@@ -122,7 +122,7 @@ el('modeRom').onclick=()=>{el('romDetails').open=true;if(TamaEmulator.hasRom){Ta
 el('loadRom').onclick=async()=>{const file=el('romFile').files?.[0];if(!file){el('firmwareStatus').textContent='Selecciona primero un archivo ROM.';return;}el('loadRom').disabled=true;try{await TamaEmulator.load(file,el('rememberRom').checked)}catch(e){el('firmwareStatus').textContent=e.message;}finally{el('loadRom').disabled=false}};
 el('resetRom').onclick=()=>{if(confirm('¿Reiniciar la mascota del modo actual?')){if(TamaEmulator.active)TamaEmulator.reset();else{let p=s;s=C.initial(Date.now(),p);for(const n of ['customShell','customFrame','customButtons'])s[n]=p[n];view='pet';sel=-1;animation=null;feedback='';render();save()}}};
 el('forgetRom').onclick=()=>{if(confirm('¿Quitar la ROM y su progreso emulado de este dispositivo? Tu mascota de simulación no se borrará.'))TamaEmulator.forget()};
-syncEngineUI();TamaEmulator.auto();
+syncEngineUI();TamaLCD.init({bundled:false});window.addEventListener('tama-lcd-cleared',()=>renderHardware(TamaEmulator.frame));TamaEmulator.auto();
 setInterval(advance,1000);setInterval(()=>{if(!document.hidden)render()},160);document.addEventListener('visibilitychange',()=>{if(!document.hidden)advance()});advance();
 let promptEvent=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;el('install').hidden=false});
 el('install').onclick=async()=>{if(promptEvent){await promptEvent.prompt();promptEvent=null;el('install').hidden=true}else el('instructions').showModal()};

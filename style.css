@@ -41,3 +41,10 @@ main{--toy-width:min(87vw,380px,65dvh)}
 .under #install{background:#50463a;color:white}
 .under button[hidden],#customColors[hidden]{display:none}
 @media (display-mode:standalone){main{padding-top:max(12px,env(safe-area-inset-top));}.under #install{display:none}}
+
+/* Geometría exacta del LCD suministrado: el visor externo no cambia de tamaño ni de centro. */
+.exact-lcd{position:absolute;top:50%;left:50%;width:96%;height:96%;transform:translate(-50%,-50%);display:block;overflow:hidden;background:linear-gradient(to bottom,#c5bea1 0 23%,#adb5a0 23% 77%,#c5bea1 77% 100%);filter:contrast(.94)}
+.exact-lcd[hidden]{display:none}
+.exact-lcd .lcd-dot{fill:#4d5941;fill-opacity:.07}
+.exact-lcd .lcd-icon{fill:#4d5941;fill-opacity:.27}
+.exact-lcd [data-on="1"]{fill:#30392a;fill-opacity:.92}
