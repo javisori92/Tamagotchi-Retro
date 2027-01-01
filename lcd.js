@@ -53,5 +53,31 @@ async function init({bundled=false}={}){
  if(bundled){try{const r=await fetch('lcd/tama.svg');if(r.ok){await load(await r.arrayBuffer(),false);return;}}catch{}}
  status('Pantalla reconstruida · carga un tama.svg compatible.');
 }
-window.TamaLCD={init,render,load,clear,get loaded(){return !!svg},get active(){return !!svg&&enabled}};
+
+// The firmware writes its idle sprite in several small bursts (old/new pixels
+// coexist temporarily). Present the completed still-to-still update atomically.
+// Never blend pixels or debounce care/game/menu frames, and bound the wait.
+let idleHash=null,idleRaw=null,idleShown=null,idleSince=0,idlePending=null,idleBypassUntil=0;
+const idleEqual=(a,b)=>a&&b&&a.dots.every((v,i)=>v===b.dots[i])&&a.icons.every((v,i)=>v===b.icons[i]);
+const idleFrame=f=>f?.dots?.length===512&&f?.icons?.length===8&&!f.icons.slice(0,7).some(Boolean);
+function resetIdle(){idleHash=null;idleRaw=idleShown=idlePending=null;idleSince=0;idleBypassUntil=0;}
+function bypassIdle(now=performance.now()){idlePending=null;idleBypassUntil=now+2500;}
+function presentIdle(frame,model,now=performance.now()){
+ if(!frame?.dots||!frame?.icons){resetIdle();return frame;}
+ if(idleHash!==model){resetIdle();idleHash=model;}
+ if(!idleRaw){idleRaw=idleShown=frame;idleSince=now;return frame;}
+ const changed=!idleEqual(frame,idleRaw);
+ const previous=idleRaw,stable=now-idleSince;
+ if(changed){idleRaw=frame;idleSince=now;}
+ if(now<idleBypassUntil||!idleFrame(frame)||!idleFrame(previous)||frame.icons[7]!==previous.icons[7]){
+  idlePending=null;return idleShown=frame;
+ }
+ if(changed&&!idlePending&&stable>=180)idlePending={start:now};
+ if(idlePending){
+  if(now-idleSince<28&&now-idlePending.start<110)return idleShown;
+  idlePending=null;
+ }
+ return idleShown=frame;
+}
+window.TamaLCD={init,render,load,clear,presentIdle,bypassIdle,resetIdle,get loaded(){return !!svg},get active(){return !!svg&&enabled}};
 })();

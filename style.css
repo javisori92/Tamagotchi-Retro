@@ -100,3 +100,18 @@ main{width:100%;height:100vh;height:100dvh;min-height:0;padding:0;display:flex;f
  .app-footer .under button{min-height:36px;padding:7px 12px}
  .pendant .chain i:nth-child(9){min-width:0}
 }
+
+/* The shell (not the chain + footer) is vertically centred on the viewport.
+   Constrain its width by the bottom controls and keep all original ratios. */
+@supports (height:1cqh){
+ .pendant{--toy-width:min(94cqw,440px,calc(70cqh - 27px),calc((200cqh - 100dvh - 16px)*.85))}
+}
+.pendant{position:relative}
+.pendant::after{display:none}
+.pendant .toy{position:absolute;top:50vh;top:50dvh;left:50%;transform:translate(-50%,-50%);margin:0}
+.pendant .chain{position:absolute;top:calc(50vh - var(--toy-width)*.7782352941 + 3px);top:calc(50dvh - var(--toy-width)*.7782352941 + 3px);left:50%;transform:translateX(-50%)}
+.pendant .lanyard{position:absolute;top:0;height:calc(50vh - var(--toy-width)*.7782352941 + 3px);height:calc(50dvh - var(--toy-width)*.7782352941 + 3px);min-height:0}
+/* Binary LCD pixels: a uniform faint inactive grid, no transition/blending. */
+.exact-lcd .lcd-dot{shape-rendering:crispEdges;fill-opacity:.035}
+.exact-lcd .lcd-dot[data-on="1"]{fill-opacity:.92}
+.exact-lcd .lcd-dot,.exact-lcd .lcd-icon,.mini-lcd .mini-segment{transition:none;animation:none}
