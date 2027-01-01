@@ -53,5 +53,5 @@ async function init({bundled=false}={}){
  if(bundled){try{const r=await fetch('lcd/tama.svg');if(r.ok){await load(await r.arrayBuffer(),false);return;}}catch{}}
  status('Pantalla reconstruida · carga un tama.svg compatible.');
 }
-window.TamaLCD={init,render,load,clear,get active(){return !!svg&&enabled}};
+window.TamaLCD={init,render,load,clear,get loaded(){return !!svg},get active(){return !!svg&&enabled}};
 })();

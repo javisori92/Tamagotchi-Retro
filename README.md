@@ -8,3 +8,6 @@ TamaLIB (GPL-2.0 o posterior) y la aplicación se incluyen en codigo-fuente.zip.
 
 ### Mini Pets 8 en 1
 Emulador original EM73000 (455 kHz), portado de BrickEmuPy de azya52 (CC0). Conserva las carcasas de Tamagotchi; el LCD y sus 290 segmentos se importan de la pantalla aportada por el usuario. Cada ROM tiene una partida independiente. La edición pública no incluye firmware ni SVG suministrados.
+
+### Copias de progreso
+En Carcasa y ajustes → Progreso, exporta un JSON con las partidas emuladas guardadas. Se identifica cada ROM por SHA-1 y se comprueba la integridad del estado. No contiene archivos de firmware ni SVG. Al importar, solo se sustituyen los modelos incluidos, previa confirmación.
